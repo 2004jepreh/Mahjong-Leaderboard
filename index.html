@@ -131,6 +131,13 @@ input[type=text],input[type=date],select{width:100%;padding:11px 12px;border:1px
 .sync{border-radius:12px;padding:12px 14px;margin:0 0 16px;font-weight:600;background:var(--light);border:1px solid var(--line)}
 .sync.warn{background:var(--cream);border-color:var(--gold)}
 ol.steps{margin:6px 0 0;padding-left:22px}ol.steps li{margin:4px 0}
+body.viewer .admin-only{display:none!important}
+body.viewer .two{grid-template-columns:minmax(0,1fr)}
+.overlay{position:fixed;inset:0;background:rgba(0,0,0,.55);display:grid;place-items:center;z-index:20;padding:16px}
+.modal{background:var(--panel);border-radius:16px;padding:22px;width:100%;max-width:380px;box-shadow:var(--shadow)}
+.modal h2{margin:0 0 14px}
+footer a{color:var(--muted);text-decoration:underline;cursor:pointer}
+.sub{margin:22px 0 8px;font-size:1rem}
 footer{text-align:center;color:var(--muted);font-size:.82rem;padding:26px 16px 40px}
 .grid-btns{display:grid;gap:10px;grid-template-columns:repeat(auto-fit,minmax(200px,1fr))}
 .help{color:var(--muted);font-size:.9rem;margin:0 0 14px}
@@ -150,8 +157,8 @@ footer{text-align:center;color:var(--muted);font-size:.82rem;padding:26px 16px 4
   <nav class="tabs" role="tablist" aria-label="Sections">
     <button class="tab" role="tab" data-tab="board" aria-selected="true">Leaderboard</button>
     <button class="tab" role="tab" data-tab="matches" aria-selected="false">Matches</button>
-    <button class="tab" role="tab" data-tab="players" aria-selected="false">Players</button>
-    <button class="tab" role="tab" data-tab="backup" aria-selected="false">Backup</button>
+    <button class="tab admin-only" role="tab" data-tab="players" aria-selected="false">Players</button>
+    <button class="tab admin-only" role="tab" data-tab="backup" aria-selected="false">Backup</button>
   </nav>
 
   <div class="banner" id="syncBanner" hidden>
@@ -180,7 +187,7 @@ footer{text-align:center;color:var(--muted);font-size:.82rem;padding:26px 16px 4
   <!-- MATCHES -->
   <section id="tab-matches" role="tabpanel" hidden>
     <div class="two">
-      <div class="panel">
+      <div class="panel admin-only">
         <h2 id="formTitle">Record a match</h2>
         <form id="matchForm" novalidate>
           <div class="field"><label for="mDate">Date</label><input type="date" id="mDate"></div>
@@ -201,7 +208,7 @@ footer{text-align:center;color:var(--muted);font-size:.82rem;padding:26px 16px 4
   </section>
 
   <!-- PLAYERS -->
-  <section id="tab-players" role="tabpanel" hidden>
+  <section id="tab-players" class="admin-only" role="tabpanel" hidden>
     <div class="two">
       <div class="panel">
         <h2>Add a player</h2>
@@ -219,7 +226,7 @@ footer{text-align:center;color:var(--muted);font-size:.82rem;padding:26px 16px 4
   </section>
 
   <!-- BACKUP -->
-  <section id="tab-backup" role="tabpanel" hidden>
+  <section id="tab-backup" class="admin-only" role="tabpanel" hidden>
     <div class="panel" style="max-width:760px;margin:0 auto">
       <h2>Backup &amp; data</h2>
       <div class="sync" id="syncStatus"></div>
@@ -235,22 +242,37 @@ footer{text-align:center;color:var(--muted);font-size:.82rem;padding:26px 16px 4
         <button class="btn" id="impJson">Import data.json</button>
         <button class="btn" id="expBoard">Download leaderboard (.csv)</button>
         <button class="btn" id="expMatches">Download match log (.csv)</button>
-        <button class="btn" id="loadSample">Load sample data</button>
         <button class="btn danger" id="clearAll">Delete all data</button>
       </div>
+      <h3 class="sub">Admin password</h3>
+      <p class="help">Choose a new password for admin login. It is saved in data.json, so download and upload data.json afterwards to use it on all devices.</p>
+      <form id="pwForm" class="row2" novalidate>
+        <input type="password" id="newPw" placeholder="New password (min. 6 characters)" autocomplete="new-password">
+        <button type="submit" class="btn">Change password</button>
+      </form>
+      <p class="err" id="pwErr" role="alert"></p>
       <input type="file" id="file" accept="application/json,.json" hidden>
     </div>
   </section>
 </div>
 
-<footer>Your data is saved in your browser. Nothing is sent to any server. Publish it to GitHub from the Backup tab.</footer>
+<footer><span id="footText"></span> &middot; <a id="adminLink" role="button" tabindex="0">Admin login</a></footer>
+<div class="overlay" id="loginDlg" hidden>
+  <form class="modal" id="loginForm" novalidate>
+    <h2>Admin login</h2>
+    <div class="field"><label for="adminPw">Password</label><input type="password" id="adminPw" autocomplete="current-password"></div>
+    <p class="err" id="loginErr" role="alert"></p>
+    <div class="actions"><button type="submit" class="btn primary">Log in</button><button type="button" class="btn" id="loginCancel">Cancel</button></div>
+  </form>
+</div>
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
 
 <script>
 (function(){
 "use strict";
 var KEY="mahjong-leaderboard-v1";
-var state={players:[],matches:[],updatedAt:""};
+var state={players:[],matches:[],updatedAt:"",adminHash:""};
+var isAdmin=false,ADMIN_KEY="mahjong-admin-v1",SALT="mj-admin:",DEFAULT_HASH="65d24ead93091c1f11e23138731f57570d89d8ec20108b7e4d44321922bdd819";
 var remoteStamp=null,remoteData=null;
 var editingId=null;
 var $=function(s,r){return (r||document).querySelector(s)};
@@ -281,6 +303,7 @@ function load(){
   }catch(e){}
 }
 function save(){
+  if(!isAdmin)return;
   try{localStorage.setItem(KEY,JSON.stringify(state))}
   catch(e){toast("Could not save in this browser. Please export a backup.")}
 }
@@ -304,7 +327,8 @@ function validate(o){
   }
   var ua="";
   if(typeof o.updatedAt==="string"&&!isNaN(Date.parse(o.updatedAt)))ua=new Date(o.updatedAt).toISOString();
-  return {players:players,matches:matches,updatedAt:ua};
+  var ah=(typeof o.adminHash==="string"&&/^[0-9a-f]{64}$/.test(o.adminHash))?o.adminHash:"";
+  return {players:players,matches:matches,updatedAt:ua,adminHash:ah};
 }
 
 /* ---------- stats ---------- */
@@ -328,9 +352,9 @@ function renderBoard(){
   if(r.length){
     champ.innerHTML='<div class="champion"><small>CURRENT CHAMPION</small>🏆 '+esc(r[0].name)+' &nbsp;|&nbsp; '+pct(r[0].rate)+' win rate</div>';
   }else{
-    champ.innerHTML='<div class="panel empty"><b>Welcome!</b><br>Add your players, then record matches to build the leaderboard.<br><br>'+
-      '<button class="btn" data-go="players">Add players</button> &nbsp; <button class="btn" id="emptySample">Try with sample data</button></div>';
-    var b=$("#emptySample"); if(b)b.onclick=loadSample;
+    champ.innerHTML=isAdmin
+      ?'<div class="panel empty"><b>Welcome!</b><br>Add your players, then record matches to build the leaderboard.<br><br><button class="btn" data-go="players">Add players</button></div>'
+      :'<div class="panel empty"><b>No results yet.</b><br>The leaderboard will appear here once matches are published.</div>';
     $$("[data-go]",champ).forEach(function(x){x.onclick=function(){switchTab(x.getAttribute("data-go"))}});
   }
   var best=r.slice().sort(function(a,b){return b.wins-a.wins||b.rate-a.rate})[0];
@@ -443,7 +467,7 @@ function renderMatches(){
     var m=x.m;
     var names=m.players.map(function(id){return id===m.winner?'<span class="w">🏆 '+esc(pname(id))+'</span>':esc(pname(id))}).join(" · ");
     return '<li><span class="mnum">#'+x.n+'</span><div class="grow"><div class="mdate">'+fmtDate(m.date)+'</div><div class="pl">'+names+'</div></div>'+
-      '<div class="list-tools"><button class="btn sm" data-edit="'+esc(m.id)+'">Edit</button><button class="btn sm danger" data-del="'+esc(m.id)+'">Delete</button></div></li>';
+      (isAdmin?'<div class="list-tools"><button class="btn sm" data-edit="'+esc(m.id)+'">Edit</button><button class="btn sm danger" data-del="'+esc(m.id)+'">Delete</button></div>':'')+'</li>';
   }).join("");
   $$("[data-edit]",list).forEach(function(b){b.onclick=function(){startEdit(b.getAttribute("data-edit"))}});
   $$("[data-del]",list).forEach(function(b){b.onclick=function(){
@@ -550,29 +574,18 @@ $("#file").onchange=function(e){
       var v=validate(JSON.parse(rd.result));
       if(!v){toast("That file is not a valid data.json.");return}
       if(confirm("Replace current data with this file ("+v.players.length+" players, "+v.matches.length+" matches)?")){
-        state=v;if(!state.updatedAt)stamp();resetForm(false);save();renderAll();toast("Data imported")}
+        var keepHash=state.adminHash;state=v;if(!state.adminHash)state.adminHash=keepHash||"";if(!state.updatedAt)stamp();resetForm(false);save();renderAll();toast("Data imported")}
     }catch(err){toast("Could not read that file.")}
   };
   rd.readAsText(f); e.target.value="";
 };
 $("#clearAll").onclick=function(){
-  if(confirm("Delete ALL players and matches? This cannot be undone. Export a backup first if unsure.")){state={players:[],matches:[],updatedAt:""};resetForm(false);commit();toast("All data deleted")}
+  if(confirm("Delete ALL players and matches? This cannot be undone. Export a backup first if unsure.")){state={players:[],matches:[],updatedAt:"",adminHash:state.adminHash||""};resetForm(false);commit();toast("All data deleted")}
 };
-function loadSample(){
-  if((state.players.length||state.matches.length)&&!confirm("This replaces your current data with sample data. Continue?"))return;
-  var names=["Andi","Budi","Citra","Dewi","Eko","Fajar","Gita","Hendra"],id={};
-  state.players=names.map(function(n){id[n]=uid();return {id:id[n],name:n}});
-  var M=[["2026-11-01","Andi,Budi,Citra,Dewi","Citra"],["2026-11-01","Andi,Budi,Citra,Dewi","Andi"],["2026-11-03","Eko,Fajar,Gita,Hendra","Fajar"],
-    ["2026-11-03","Eko,Fajar,Gita,Hendra","Fajar"],["2026-11-08","Andi,Citra,Fajar,Hendra","Fajar"],["2026-11-08","Budi,Dewi,Eko,Gita","Dewi"],
-    ["2026-11-10","Andi,Budi,Eko,Fajar","Andi"],["2026-11-15","Citra,Dewi,Gita,Hendra","Citra"],["2026-11-15","Andi,Dewi,Fajar,Hendra","Dewi"],
-    ["2026-11-20","Budi,Citra,Eko,Gita","Budi"],["2026-11-22","Andi,Budi,Fajar,Hendra","Andi"],["2026-11-24","Citra,Dewi,Eko,Fajar","Fajar"]];
-  state.matches=M.map(function(m){return {id:uid(),date:m[0],players:m[1].split(",").map(function(n){return id[n]}),winner:id[m[2]]}});
-  resetForm(false); commit(); toast("Sample data loaded");
-}
-$("#loadSample").onclick=loadSample;
 
 /* ---------- tabs & boot ---------- */
 function switchTab(name){
+  if(!isAdmin&&(name==="players"||name==="backup"))name="board";
   $$(".tab").forEach(function(t){t.setAttribute("aria-selected",String(t.getAttribute("data-tab")===name))});
   ["board","matches","players","backup"].forEach(function(n){$("#tab-"+n).hidden=(n!==name)});
   try{history.replaceState(null,"","#"+name)}catch(e){}
@@ -586,7 +599,7 @@ function renderAll(){
   if(w)syncWinner(w);
   updateSync();
 }
-function commit(){stamp();save();renderAll()}
+function commit(){if(!isAdmin)return;stamp();save();renderAll()}
 
 /* ---------- data.json on the site ---------- */
 function fmtStamp(iso){
@@ -605,27 +618,88 @@ function updateSync(){
   }
   $('.tab[data-tab="backup"]').classList.toggle("dot",!!(onWeb()&&has&&!synced));
 }
+function adminSync(){
+  if(!remoteData){updateSync();return}
+  var empty=!state.players.length&&!state.matches.length&&!state.updatedAt;
+  if(empty){var ah=state.adminHash;state=JSON.parse(JSON.stringify(remoteData));if(!state.adminHash)state.adminHash=ah||"";save();renderAll();toast("Loaded data from data.json")}
+  else if(remoteStamp>(state.updatedAt||"")){
+    $("#bannerText").textContent="A newer data.json was found on the site ("+fmtStamp(remoteStamp)+"). Load it?";
+    $("#syncBanner").hidden=false;
+  }
+  updateSync();
+}
 function fetchRemote(){
   if(!window.fetch||!onWeb())return;
   fetch("data.json?t="+Date.now(),{cache:"no-store"}).then(function(r){if(!r.ok)throw new Error("none");return r.json()}).then(function(o){
     var v=validate(o); if(!v)return;
     remoteData=v;remoteStamp=v.updatedAt||"";
-    var empty=!state.players.length&&!state.matches.length&&!state.updatedAt;
-    if(empty){state=JSON.parse(JSON.stringify(v));save();renderAll();toast("Loaded data from data.json")}
-    else if(remoteStamp>(state.updatedAt||"")){
-      $("#bannerText").textContent="A newer data.json was found on the site ("+fmtStamp(remoteStamp)+"). Load it?";
-      $("#syncBanner").hidden=false;
-    }
-    updateSync();
+    if(!isAdmin){state=JSON.parse(JSON.stringify(v));renderAll();return}
+    adminSync();
   }).catch(function(){updateSync()});
 }
 $("#useRemote").onclick=function(){
   if(!remoteData)return;
-  state=JSON.parse(JSON.stringify(remoteData));resetForm(false);save();renderAll();
+  var keepHash=state.adminHash;state=JSON.parse(JSON.stringify(remoteData));if(!state.adminHash)state.adminHash=keepHash||"";resetForm(false);save();renderAll();
   $("#syncBanner").hidden=true;toast("Loaded data from data.json");
 };
 $("#keepLocal").onclick=function(){stamp();save();updateSync();$("#syncBanner").hidden=true;toast("Keeping your data on this device")};
-load();
+/* ---------- admin mode ---------- */
+function sha(str){
+  if(!window.crypto||!crypto.subtle)return Promise.reject(new Error("no-crypto"));
+  return crypto.subtle.digest("SHA-256",new TextEncoder().encode(SALT+str)).then(function(b){
+    return Array.prototype.map.call(new Uint8Array(b),function(x){return ("0"+x.toString(16)).slice(-2)}).join("");
+  });
+}
+function localHash(){
+  try{var o=JSON.parse(localStorage.getItem(KEY)||"null");if(o&&/^[0-9a-f]{64}$/.test(o.adminHash||""))return o.adminHash}catch(e){}
+  return "";
+}
+function validHashes(){
+  var l=[remoteData&&remoteData.adminHash,localHash(),isAdmin&&state.adminHash].filter(Boolean);
+  return l.length?l:[DEFAULT_HASH];
+}
+function applyMode(){
+  document.body.classList.toggle("viewer",!isAdmin);
+  $("#footText").textContent=isAdmin?"Admin mode: your data is saved in this browser. Publish it from the Backup tab.":"Mahjong Leaderboard";
+  $("#adminLink").textContent=isAdmin?"Log out":"Admin login";
+  var cur=$$(".tab").filter(function(t){return t.getAttribute("aria-selected")==="true"})[0];
+  if(!isAdmin){$("#syncBanner").hidden=true;if(cur&&cur.classList.contains("admin-only"))switchTab("board")}
+}
+function openLogin(){$("#adminPw").value="";$("#loginErr").textContent="";$("#loginDlg").hidden=false;setTimeout(function(){$("#adminPw").focus()},30)}
+function closeLogin(){$("#loginDlg").hidden=true}
+function logout(){
+  isAdmin=false;try{localStorage.removeItem(ADMIN_KEY)}catch(e){}
+  state=remoteData?JSON.parse(JSON.stringify(remoteData)):{players:[],matches:[],updatedAt:"",adminHash:""};
+  resetForm(false);applyMode();renderAll();toast("Logged out");
+}
+$("#adminLink").onclick=function(e){e.preventDefault();if(isAdmin)logout();else openLogin()};
+$("#adminLink").onkeydown=function(e){if(e.key==="Enter"||e.key===" "){e.preventDefault();this.click()}};
+$("#loginCancel").onclick=closeLogin;
+$("#loginDlg").addEventListener("click",function(e){if(e.target===this)closeLogin()});
+document.addEventListener("keydown",function(e){if(e.key==="Escape"&&!$("#loginDlg").hidden)closeLogin()});
+$("#loginForm").addEventListener("submit",function(e){
+  e.preventDefault();
+  sha($("#adminPw").value).then(function(h){
+    if(validHashes().indexOf(h)<0){$("#loginErr").textContent="Wrong password.";return}
+    isAdmin=true;try{localStorage.setItem(ADMIN_KEY,"1")}catch(e2){}
+    state={players:[],matches:[],updatedAt:"",adminHash:""};load();
+    closeLogin();applyMode();resetForm(false);renderAll();
+    if(remoteData)adminSync();else fetchRemote();
+    toast("Admin mode on");
+  }).catch(function(){$("#loginErr").textContent="Password check needs a secure (https) page."});
+});
+$("#pwForm").addEventListener("submit",function(e){
+  e.preventDefault();
+  var pw=$("#newPw").value,err=$("#pwErr");
+  if(pw.length<6){err.textContent="Use at least 6 characters.";return}
+  sha(pw).then(function(h){
+    state.adminHash=h;err.textContent="";$("#newPw").value="";commit();
+    toast("Password changed. Download and upload data.json to use it everywhere.");
+  }).catch(function(){err.textContent="Could not set the password on this page."});
+});
+try{isAdmin=localStorage.getItem(ADMIN_KEY)==="1"}catch(e){}
+if(isAdmin)load();
+applyMode();
 $("#mDate").value=todayISO();
 renderBoard();renderMatches();renderPlayers();renderChips([]);updateSync();fetchRemote();
 var h=(location.hash||"").slice(1); if(["board","matches","players","backup"].indexOf(h)>=0)switchTab(h);

@@ -140,6 +140,11 @@ body.viewer .two{grid-template-columns:minmax(0,1fr)}
 .overlay{position:fixed;inset:0;background:rgba(0,0,0,.55);display:grid;place-items:center;z-index:20;padding:16px}
 .modal{background:var(--panel);border-radius:16px;padding:22px;width:100%;max-width:380px;box-shadow:var(--shadow)}
 .modal h2{margin:0 0 14px}
+details.how{margin:0 0 14px}
+details.how summary{cursor:pointer;font-weight:700;margin-bottom:6px}
+.help.ok{color:var(--ok);font-weight:600}
+.help.bad{color:var(--danger);font-weight:600}
+code{background:var(--light);padding:1px 5px;border-radius:5px;font-size:.88em}
 footer a{color:var(--muted);text-decoration:underline;cursor:pointer}
 .sub{margin:22px 0 8px;font-size:1rem}
 #intro{position:fixed;inset:0;z-index:100;background:radial-gradient(900px 520px at 50% 40%,#14573f,#0b3d2e 60%,#072a1f);cursor:pointer;touch-action:manipulation;transition:opacity .45s ease}
@@ -148,7 +153,7 @@ footer a{color:var(--muted);text-decoration:underline;cursor:pointer}
 #intro.out{opacity:0;pointer-events:none}
 @media print{#intro{display:none}}
 footer{text-align:center;color:var(--muted);font-size:.82rem;padding:26px 16px 40px}
-.grid-btns{display:grid;gap:10px;grid-template-columns:repeat(auto-fit,minmax(200px,1fr))}
+.grid-btns{margin-bottom:8px;display:grid;gap:10px;grid-template-columns:repeat(auto-fit,minmax(200px,1fr))}
 .help{color:var(--muted);font-size:.9rem;margin:0 0 14px}
 @media (max-width:640px){.cards{grid-template-columns:repeat(2,1fr)}.panel{padding:14px}.tab{font-size:.88rem}}
 @media print{.tabs,.hero .tiles,footer{display:none}.hero{padding:14px}.panel{box-shadow:none}}
@@ -408,6 +413,11 @@ footer{text-align:center;color:var(--muted);font-size:.82rem;padding:26px 16px 4
     <button class="btn sm" id="keepLocal">Keep mine</button>
   </div>
 
+  <div class="banner" id="pubBanner" hidden>
+    <span>You have changes that are not published to GitHub yet.</span>
+    <button class="btn sm primary" id="pubNow">Publish to GitHub</button>
+  </div>
+
   <!-- LEADERBOARD -->
   <section id="tab-board" class="stack" role="tabpanel">
     <div id="champion"></div>
@@ -471,13 +481,45 @@ footer{text-align:center;color:var(--muted);font-size:.82rem;padding:26px 16px 4
     <div class="panel" style="max-width:760px;margin:0 auto">
       <h2>Backup &amp; data</h2>
       <div class="sync" id="syncStatus"></div>
-      <p class="help">Your data is saved in <b>this browser on this device</b>. To keep it safe on GitHub and see it on other devices, publish it as <b>data.json</b>:</p>
-      <ol class="steps help">
-        <li>Click <b>Download data.json</b> below.</li>
-        <li>Open your GitHub repository, click <b>Add file &rarr; Upload files</b>, and drop the file in. Keep the name <b>data.json</b> so it replaces the old one.</li>
-        <li>Click <b>Commit changes</b>. After 1&ndash;2 minutes, reload the website.</li>
-      </ol>
-      <p class="help">Any device that opens the website then loads this data automatically. Changes you make on a device stay local until you publish a new data.json.</p>
+      <p class="help">Your data is saved in <b>this browser on this device</b>. Click <b>Publish to GitHub</b> to save it to your repository, so every visitor and every device sees the latest leaderboard.</p>
+      <div class="actions"><button class="btn primary" id="ghPublish">Publish to GitHub</button></div>
+      <p class="help" id="ghMsg" role="status"></p>
+
+      <h3 class="sub">GitHub connection (one-time setup)</h3>
+      <details class="how"><summary>How to create the access token</summary>
+        <ol class="steps help">
+          <li>On GitHub, click your profile photo &rarr; <b>Settings</b> &rarr; <b>Developer settings</b> &rarr; <b>Personal access tokens</b> &rarr; <b>Fine-grained tokens</b> &rarr; <b>Generate new token</b>.</li>
+          <li>Give it a name (for example <i>mahjong-leaderboard</i>) and choose an expiration date.</li>
+          <li>Under <b>Repository access</b>, choose <b>Only select repositories</b> and pick your leaderboard repository.</li>
+          <li>Under <b>Permissions &rarr; Repository permissions</b>, set <b>Contents</b> to <b>Read and write</b>.</li>
+          <li>Click <b>Generate token</b>, copy it (it starts with <code>github_pat_</code>) and paste it below.</li>
+        </ol>
+      </details>
+      <form id="ghForm" novalidate>
+        <div class="row2">
+          <div class="field"><label for="ghOwner">GitHub username</label><input type="text" id="ghOwner" autocomplete="off" spellcheck="false"></div>
+          <div class="field"><label for="ghRepo">Repository name</label><input type="text" id="ghRepo" autocomplete="off" spellcheck="false"></div>
+        </div>
+        <div class="row2">
+          <div class="field"><label for="ghBranch">Branch</label><input type="text" id="ghBranch" placeholder="main" autocomplete="off" spellcheck="false"></div>
+          <div class="field"><label for="ghToken">Access token</label><input type="password" id="ghToken" placeholder="github_pat_..." autocomplete="off" spellcheck="false"></div>
+        </div>
+        <div class="actions">
+          <button type="submit" class="btn">Save settings</button>
+          <button type="button" class="btn" id="ghTest">Test connection</button>
+          <button type="button" class="btn danger" id="ghForget">Remove token</button>
+        </div>
+      </form>
+      <p class="help" style="margin-top:10px">The token is stored only in this browser on this device. It is never added to data.json or sent anywhere except GitHub. Use a token limited to this one repository.</p>
+
+      <h3 class="sub">Backup files</h3>
+      <details class="how"><summary>Publish by hand instead (download and upload)</summary>
+        <ol class="steps help">
+          <li>Click <b>Download data.json</b> below.</li>
+          <li>In your GitHub repository, click <b>Add file &rarr; Upload files</b> and drop the file in (keep the name <b>data.json</b>).</li>
+          <li>Click <b>Commit changes</b>. After 1&ndash;2 minutes, reload the website.</li>
+        </ol>
+      </details>
       <div class="grid-btns">
         <button class="btn primary" id="expJson">Download data.json</button>
         <button class="btn" id="impJson">Import data.json</button>
@@ -486,7 +528,7 @@ footer{text-align:center;color:var(--muted);font-size:.82rem;padding:26px 16px 4
         <button class="btn danger" id="clearAll">Delete all data</button>
       </div>
       <h3 class="sub">Admin password</h3>
-      <p class="help">Choose a new password for admin login. It is saved in data.json, so download and upload data.json afterwards to use it on all devices.</p>
+      <p class="help">Choose a new password for admin login. It is saved in data.json, so click Publish to GitHub afterwards to use it on all devices.</p>
       <form id="pwForm" class="row2" novalidate>
         <input type="password" id="newPw" placeholder="New password (min. 6 characters)" autocomplete="new-password">
         <button type="submit" class="btn">Change password</button>
@@ -830,6 +872,7 @@ function switchTab(name){
   $$(".tab").forEach(function(t){t.setAttribute("aria-selected",String(t.getAttribute("data-tab")===name))});
   ["board","matches","players","backup"].forEach(function(n){$("#tab-"+n).hidden=(n!==name)});
   try{history.replaceState(null,"","#"+name)}catch(e){}
+  updateSync();
 }
 $$(".tab").forEach(function(t){t.onclick=function(){switchTab(t.getAttribute("data-tab"))}});
 function stamp(){state.updatedAt=new Date().toISOString()}
@@ -848,16 +891,24 @@ function fmtStamp(iso){
 }
 function onWeb(){return location.protocol==="http:"||location.protocol==="https:"}
 function updateSync(){
-  var el=$("#syncStatus"),has=state.players.length||state.matches.length,synced=(remoteStamp!==null&&state.updatedAt===remoteStamp);
-  if(remoteStamp===null){
-    el.className="sync warn";
-    el.textContent=onWeb()?"No data.json found on this site yet. Download data.json below and upload it to your GitHub repository.":"Running as a local file: data.json on GitHub is only read when the website is opened online.";
-  }else if(synced){
+  var el=$("#syncStatus"),has=!!(state.players.length||state.matches.length),c=ghCfg(),ready=ghReady(c);
+  var synced=(remoteStamp!==null&&state.updatedAt===remoteStamp);
+  var pending=!synced&&!!state.updatedAt&&c.lastPub===state.updatedAt;
+  if(synced){
     el.className="sync";el.textContent="✅ In sync with data.json on the site (updated "+fmtStamp(remoteStamp)+").";
+  }else if(pending){
+    el.className="sync";el.textContent="✅ Published to GitHub. The website can take 1–2 minutes to show the update.";
+  }else if(remoteStamp===null){
+    el.className="sync warn";
+    el.textContent=!onWeb()?"Running as a local file: data.json on GitHub is only read when the website is opened online."
+      :(ready?"No data.json on this site yet. Click Publish to GitHub to create it.":"No data.json found on this site yet. Set up the GitHub connection below, then click Publish to GitHub.");
   }else{
-    el.className="sync warn";el.textContent="⚠️ You have changes that are not in data.json on the site yet. Download data.json and upload it to GitHub to publish them.";
+    el.className="sync warn";el.textContent="⚠️ You have changes that are not published yet. Click Publish to GitHub.";
   }
-  $('.tab[data-tab="backup"]').classList.toggle("dot",!!(onWeb()&&has&&!synced));
+  var need=!!(onWeb()&&has&&!synced&&!pending);
+  $('.tab[data-tab="backup"]').classList.toggle("dot",need);
+  var onBackup=$('.tab[data-tab="backup"]').getAttribute("aria-selected")==="true";
+  var pb=$("#pubBanner");if(pb)pb.hidden=!(isAdmin&&ready&&need&&!onBackup&&$("#syncBanner").hidden&&!publishing);
 }
 function adminSync(){
   if(!remoteData){updateSync();return}
@@ -878,6 +929,113 @@ function fetchRemote(){
     adminSync();
   }).catch(function(){updateSync()});
 }
+/* ---------- publish to GitHub (API) ---------- */
+var GH_KEY="mahjong-gh-v1",publishing=false;
+function ghCfg(){try{return JSON.parse(localStorage.getItem(GH_KEY)||"{}")||{}}catch(e){return {}}}
+function ghSet(c){try{localStorage.setItem(GH_KEY,JSON.stringify(c))}catch(e){toast("Could not store the settings in this browser.")}}
+function ghReady(c){c=c||ghCfg();return !!(c.owner&&c.repo&&c.token)}
+function guessRepo(){
+  var h=location.hostname,o="",r="";
+  if(/\.github\.io$/i.test(h)){o=h.split(".")[0];var seg=location.pathname.split("/")[1];r=(seg&&seg.indexOf(".")<0)?seg:(o+".github.io")}
+  return {owner:o,repo:r};
+}
+function fillGh(){
+  var c=ghCfg(),g=guessRepo();
+  $("#ghOwner").value=c.owner||g.owner;$("#ghRepo").value=c.repo||g.repo;$("#ghBranch").value=c.branch||"main";
+  $("#ghToken").value=c.token?"••••••••••••":"";
+}
+function ghNote(text,kind){var m=$("#ghMsg");m.textContent=text;m.className="help"+(kind?" "+kind:"")}
+function ghFetch(path,method,body){
+  var c=ghCfg(),o={method:method||"GET",cache:"no-store",headers:{"Authorization":"Bearer "+c.token,"Accept":"application/vnd.github+json","X-GitHub-Api-Version":"2022-11-28"}};
+  if(body){o.body=JSON.stringify(body);o.headers["Content-Type"]="application/json"}
+  return fetch("https://api.github.com"+path,o);
+}
+function repoPath(c){return "/repos/"+encodeURIComponent(c.owner)+"/"+encodeURIComponent(c.repo)}
+function b64enc(t){return btoa(unescape(encodeURIComponent(t)))}
+function b64dec(t){return decodeURIComponent(escape(atob(t.replace(/\s/g,""))))}
+function ghErrText(e){
+  var st=e&&e.status;
+  if(!st)return "Could not reach GitHub. Check your internet connection and try again.";
+  if(st===401)return "GitHub did not accept the token (wrong, expired or revoked). Create a new token and save it above.";
+  if(st===403)return "GitHub refused the request. Make sure the token has Contents: Read and write for this repository, or wait a minute if you made many requests.";
+  if(st===404)return "Repository or branch not found. Check the username, repository and branch names, and that the token has access to this repository.";
+  if(st===409||st===422)return "GitHub reported a conflict while saving. Please click Publish again.";
+  return "GitHub returned an error ("+st+"). Please try again.";
+}
+function ghGetFile(c){
+  return ghFetch(repoPath(c)+"/contents/data.json?ref="+encodeURIComponent(c.branch||"main")).then(function(r){
+    if(r.status===404)return null;
+    if(!r.ok)throw {status:r.status};
+    return r.json().then(function(j){
+      var st="";try{var v=validate(JSON.parse(b64dec(j.content||"")));if(v)st=v.updatedAt||""}catch(e){}
+      return {sha:j.sha,stamp:st};
+    });
+  });
+}
+function ghPut(c,sha,payload){
+  var b={message:"Update leaderboard data ("+new Date().toISOString().slice(0,16).replace("T"," ")+" UTC)",content:b64enc(payload),branch:c.branch||"main"};
+  if(sha)b.sha=sha;
+  return ghFetch(repoPath(c)+"/contents/data.json","PUT",b).then(function(r){if(!r.ok)throw {status:r.status};return r.json()});
+}
+function setBusy(b){
+  [$("#ghPublish"),$("#pubNow")].forEach(function(x){if(x){x.disabled=b;x.textContent=b?"Publishing…":"Publish to GitHub"}});
+}
+function publish(){
+  if(!isAdmin||publishing)return;
+  var c=ghCfg();
+  if(!ghReady(c)){
+    switchTab("backup");ghNote("Fill in your GitHub username, repository and token below, then click Save settings.","bad");toast("Set up the GitHub connection first");return;
+  }
+  if(!window.fetch){ghNote("This browser cannot publish to GitHub.","bad");return}
+  if(!state.updatedAt){stamp();save()}
+  var payload=JSON.stringify(state,null,2),sent=state.updatedAt;
+  publishing=true;setBusy(true);ghNote("Publishing…");$("#pubBanner").hidden=true;
+  ghGetFile(c).then(function(info){
+    if(info&&info.stamp&&info.stamp>sent&&!confirm("The data.json on GitHub is newer ("+fmtStamp(info.stamp)+") than the data on this device. Replace it with this device's data?"))throw {cancel:true};
+    return ghPut(c,info&&info.sha,payload).catch(function(e){
+      if(e&&(e.status===409||e.status===422))return ghGetFile(c).then(function(i2){return ghPut(c,i2&&i2.sha,payload)});
+      throw e;
+    });
+  }).then(function(){
+    remoteData=validate(JSON.parse(payload));remoteStamp=sent;
+    var c2=ghCfg();c2.lastPub=sent;ghSet(c2);
+    $("#syncBanner").hidden=true;
+    ghNote("Published ✓ Visitors will see the update in about 1–2 minutes.","ok");toast("Published to GitHub");
+  }).catch(function(e){
+    if(e&&e.cancel){ghNote("Publishing cancelled.");return}
+    ghNote(ghErrText(e),"bad");
+  }).then(function(){publishing=false;setBusy(false);updateSync()});
+}
+$("#ghPublish").onclick=publish;
+$("#pubNow").onclick=publish;
+$("#ghForm").addEventListener("submit",function(e){
+  e.preventDefault();
+  var c=ghCfg(),o=$("#ghOwner").value.trim(),r=$("#ghRepo").value.trim().replace(/\.git$/,""),b=$("#ghBranch").value.trim()||"main",t=$("#ghToken").value.trim();
+  if(!/^[A-Za-z0-9._-]+$/.test(o)){ghNote("Enter your GitHub username (letters, numbers, - . _).","bad");return}
+  if(!/^[A-Za-z0-9._-]+$/.test(r)){ghNote("Enter the repository name only, not the full address.","bad");return}
+  if(!/^[A-Za-z0-9._\/-]+$/.test(b)){ghNote("The branch name looks invalid.","bad");return}
+  if(t.charAt(0)==="•")t=c.token||"";
+  if(!t){ghNote("Paste your access token.","bad");return}
+  c.owner=o;c.repo=r;c.branch=b;c.token=t;ghSet(c);fillGh();updateSync();
+  ghNote("Settings saved. Click Test connection to check them.","ok");
+});
+$("#ghTest").onclick=function(){
+  var c=ghCfg();
+  if(!ghReady(c)){ghNote("Save your username, repository and token first.","bad");return}
+  ghNote("Testing…");
+  ghFetch(repoPath(c)).then(function(r){if(!r.ok)throw {status:r.status};return r.json()}).then(function(j){
+    return ghFetch(repoPath(c)+"/branches/"+encodeURIComponent(c.branch||"main")).then(function(r){
+      if(r.status===404)throw {branch:true};
+      if(!r.ok)throw {status:r.status};
+      var ro=j.permissions&&j.permissions.push===false;
+      ghNote(ro?"Connected to "+j.full_name+", but this token looks read-only. Give it Contents: Read and write.":"Connected to "+j.full_name+" ✓ Ready to publish.",ro?"bad":"ok");
+    });
+  }).catch(function(e){ghNote(e&&e.branch?"Repository found, but the branch \""+(c.branch||"main")+"\" does not exist.":ghErrText(e),"bad")});
+};
+$("#ghForget").onclick=function(){
+  var c=ghCfg();delete c.token;ghSet(c);fillGh();ghNote("Token removed from this browser.");updateSync();
+};
+
 $("#useRemote").onclick=function(){
   if(!remoteData)return;
   var keepHash=state.adminHash;state=JSON.parse(JSON.stringify(remoteData));if(!state.adminHash)state.adminHash=keepHash||"";resetForm(false);save();renderAll();
@@ -935,14 +1093,14 @@ $("#pwForm").addEventListener("submit",function(e){
   if(pw.length<6){err.textContent="Use at least 6 characters.";return}
   sha(pw).then(function(h){
     state.adminHash=h;err.textContent="";$("#newPw").value="";commit();
-    toast("Password changed. Download and upload data.json to use it everywhere.");
+    toast("Password changed. Publish to GitHub to use it everywhere.");
   }).catch(function(){err.textContent="Could not set the password on this page."});
 });
 try{isAdmin=localStorage.getItem(ADMIN_KEY)==="1"}catch(e){}
 if(isAdmin)load();
 applyMode();
 $("#mDate").value=todayISO();
-renderBoard();renderMatches();renderPlayers();renderChips([]);updateSync();fetchRemote();
+fillGh();renderBoard();renderMatches();renderPlayers();renderChips([]);updateSync();fetchRemote();
 var h=(location.hash||"").slice(1); if(["board","matches","players","backup"].indexOf(h)>=0)switchTab(h);
 })();
 </script>

@@ -37,7 +37,63 @@
       "name": "Nayla"
     }
   ],
-  "matches": [],
-  "updatedAt": "2026-11-30T03:06:31.169Z",
+  "matches": [
+    {
+      "id": "4twppiluhs",
+      "date": "2026-11-30",
+      "players": [
+        "boxqfwnyfa",
+        "ozeuhgo14y",
+        "ahd64ko9yf",
+        "5bw0vjok20"
+      ],
+      "winner": "ozeuhgo14y"
+    },
+    {
+      "id": "wzmkj7ys0i",
+      "date": "2026-11-30",
+      "players": [
+        "boxqfwnyfa",
+        "ahd64ko9yf",
+        "crjr86ods1",
+        "5bw0vjok20"
+      ],
+      "winner": "ahd64ko9yf"
+    },
+    {
+      "id": "8axmuk8xfu",
+      "date": "2026-11-30",
+      "players": [
+        "boxqfwnyfa",
+        "ahd64ko9yf",
+        "crjr86ods1",
+        "5bw0vjok20"
+      ],
+      "winner": "boxqfwnyfa"
+    },
+    {
+      "id": "1f3sapk6ip",
+      "date": "2026-11-30",
+      "players": [
+        "boxqfwnyfa",
+        "ahd64ko9yf",
+        "crjr86ods1",
+        "5bw0vjok20"
+      ],
+      "winner": "5bw0vjok20"
+    },
+    {
+      "id": "bg5qp6vfca",
+      "date": "2026-11-30",
+      "players": [
+        "boxqfwnyfa",
+        "ahd64ko9yf",
+        "crjr86ods1",
+        "5bw0vjok20"
+      ],
+      "winner": "boxqfwnyfa"
+    }
+  ],
+  "updatedAt": "2026-11-30T05:56:54.251Z",
   "adminHash": "65d24ead93091c1f11e23138731f57570d89d8ec20108b7e4d44321922bdd819"
 }

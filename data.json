@@ -136,8 +136,19 @@
         "bm9fhvoqyu"
       ],
       "winner": "ahd64ko9yf"
+    },
+    {
+      "id": "u9001d1emw",
+      "date": "2026-12-03",
+      "players": [
+        "lyv0lznua8",
+        "ahd64ko9yf",
+        "5bw0vjok20",
+        "bm9fhvoqyu"
+      ],
+      "winner": "ahd64ko9yf"
     }
   ],
-  "updatedAt": "2026-12-03T07:12:01.254Z",
+  "updatedAt": "2026-12-03T07:16:32.985Z",
   "adminHash": "65d24ead93091c1f11e23138731f57570d89d8ec20108b7e4d44321922bdd819"
 }

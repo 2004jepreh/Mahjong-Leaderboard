@@ -272,8 +272,74 @@
         "bm9fhvoqyu"
       ],
       "winner": "crjr86ods1"
+    },
+    {
+      "id": "9ul5bzkivz",
+      "date": "2026-12-08",
+      "players": [
+        "boxqfwnyfa",
+        "ozeuhgo14y",
+        "ahd64ko9yf",
+        "crjr86ods1"
+      ],
+      "winner": "ahd64ko9yf"
+    },
+    {
+      "id": "vk6rrwkmle",
+      "date": "2026-12-08",
+      "players": [
+        "boxqfwnyfa",
+        "ozeuhgo14y",
+        "ahd64ko9yf",
+        "crjr86ods1"
+      ],
+      "winner": "ozeuhgo14y"
+    },
+    {
+      "id": "l8ew2dkwg5",
+      "date": "2026-12-08",
+      "players": [
+        "ozeuhgo14y",
+        "5vucbro5yv",
+        "nux1e8ofv5",
+        "bm9fhvoqyu"
+      ],
+      "winner": "ozeuhgo14y"
+    },
+    {
+      "id": "kuk2rsl5k1",
+      "date": "2026-12-08",
+      "players": [
+        "boxqfwnyfa",
+        "ahd64ko9yf",
+        "crjr86ods1",
+        "5bw0vjok20"
+      ],
+      "winner": "boxqfwnyfa"
+    },
+    {
+      "id": "hfrdxwmhqe",
+      "date": "2026-12-08",
+      "players": [
+        "boxqfwnyfa",
+        "ozeuhgo14y",
+        "5vucbro5yv",
+        "bm9fhvoqyu"
+      ],
+      "winner": "ozeuhgo14y"
+    },
+    {
+      "id": "p4x5e0ms76",
+      "date": "2026-12-08",
+      "players": [
+        "ahd64ko9yf",
+        "crjr86ods1",
+        "nux1e8ofv5",
+        "5bw0vjok20"
+      ],
+      "winner": "ahd64ko9yf"
     }
   ],
-  "updatedAt": "2026-12-07T06:10:01.302Z",
+  "updatedAt": "2026-12-08T06:03:32.802Z",
   "adminHash": "65d24ead93091c1f11e23138731f57570d89d8ec20108b7e4d44321922bdd819"
 }

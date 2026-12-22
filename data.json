@@ -771,8 +771,96 @@
         "bm9fhvoqyu"
       ],
       "winner": "bm9fhvoqyu"
+    },
+    {
+      "id": "7mzzk1j3wy",
+      "date": "2026-12-22",
+      "players": [
+        "boxqfwnyfa",
+        "ozeuhgo14y",
+        "ahd64ko9yf",
+        "nux1e8ofv5"
+      ],
+      "winner": "ahd64ko9yf"
+    },
+    {
+      "id": "eqogr4jgav",
+      "date": "2026-12-22",
+      "players": [
+        "5vucbro5yv",
+        "ahd64ko9yf",
+        "5bw0vjok20",
+        "bm9fhvoqyu"
+      ],
+      "winner": "bm9fhvoqyu"
+    },
+    {
+      "id": "3lqa08jln6",
+      "date": "2026-12-22",
+      "players": [
+        "ozeuhgo14y",
+        "crjr86ods1",
+        "nux1e8ofv5",
+        "bm9fhvoqyu"
+      ],
+      "winner": "bm9fhvoqyu"
+    },
+    {
+      "id": "er7xyaju5w",
+      "date": "2026-12-22",
+      "players": [
+        "boxqfwnyfa",
+        "ahd64ko9yf",
+        "5bw0vjok20",
+        "bm9fhvoqyu"
+      ],
+      "winner": "5bw0vjok20"
+    },
+    {
+      "id": "p0dbwgk5vf",
+      "date": "2026-12-22",
+      "players": [
+        "5vucbro5yv",
+        "crjr86ods1",
+        "nux1e8ofv5",
+        "5bw0vjok20"
+      ],
+      "winner": "nux1e8ofv5"
+    },
+    {
+      "id": "jh0mo0kdjw",
+      "date": "2026-12-22",
+      "players": [
+        "boxqfwnyfa",
+        "ahd64ko9yf",
+        "nux1e8ofv5",
+        "bm9fhvoqyu"
+      ],
+      "winner": "nux1e8ofv5"
+    },
+    {
+      "id": "u57h1fkjam",
+      "date": "2026-12-22",
+      "players": [
+        "boxqfwnyfa",
+        "ozeuhgo14y",
+        "5vucbro5yv",
+        "ahd64ko9yf"
+      ],
+      "winner": "5vucbro5yv"
+    },
+    {
+      "id": "5ixs78kko3",
+      "date": "2026-12-22",
+      "players": [
+        "boxqfwnyfa",
+        "ozeuhgo14y",
+        "5vucbro5yv",
+        "ahd64ko9yf"
+      ],
+      "winner": "boxqfwnyfa"
     }
   ],
-  "updatedAt": "2026-12-17T06:04:48.735Z",
+  "updatedAt": "2026-12-22T06:25:12.867Z",
   "adminHash": "65d24ead93091c1f11e23138731f57570d89d8ec20108b7e4d44321922bdd819"
 }

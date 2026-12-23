@@ -140,6 +140,9 @@ body.viewer .two{grid-template-columns:minmax(0,1fr)}
 .overlay{position:fixed;inset:0;background:rgba(0,0,0,.55);display:grid;place-items:center;z-index:20;padding:16px}
 .modal{background:var(--panel);border-radius:16px;padding:22px;width:100%;max-width:380px;box-shadow:var(--shadow)}
 .modal h2{margin:0 0 14px}
+.field>label.check{display:flex;gap:9px;align-items:center;font-weight:600;cursor:pointer;margin:0}
+.check input{width:18px;height:18px;accent-color:var(--mid)}
+.tiebadge{background:var(--dark);color:var(--gold);border-radius:6px;padding:1px 7px;font-size:.72rem;font-weight:800;letter-spacing:.08em;margin-left:6px;vertical-align:1px}
 details.how{margin:0 0 14px}
 details.how summary{cursor:pointer;font-weight:700;margin-bottom:6px}
 .help.ok{color:var(--ok);font-weight:600}
@@ -444,6 +447,8 @@ footer{text-align:center;color:var(--muted);font-size:.82rem;padding:26px 16px 4
           <div class="field"><label for="mDate">Date</label><input type="date" id="mDate"></div>
           <div class="field"><span class="lbl">Who played? (pick 2 to 4)</span><div class="chips" id="chips"></div></div>
           <div class="field"><label for="mWinner">Winner</label><select id="mWinner"></select></div>
+          <div class="field"><label class="check"><input type="checkbox" id="mTie"> It's a tie (two winners)</label></div>
+          <div class="field" id="mWinner2Box" hidden><label for="mWinner2">Second winner</label><select id="mWinner2"></select></div>
           <p class="err" id="mErr" role="alert"></p>
           <div class="actions">
             <button type="submit" class="btn primary" id="mSubmit">Add match</button>
@@ -604,9 +609,12 @@ function validate(o){
     var ps=m.players.map(String).filter(function(x,k,a){return a.indexOf(x)===k});
     if(ps.length<2||ps.length>4)return null;
     for(var k=0;k<ps.length;k++)if(!ids[ps[k]])return null;
-    if(ps.indexOf(String(m.winner))<0)return null;
+    var wl=Array.isArray(m.winners)&&m.winners.length?m.winners:[m.winner];
+    wl=wl.map(String).filter(function(x,n,a){return a.indexOf(x)===n});
+    if(wl.length<1||wl.length>2)return null;
+    for(var wq=0;wq<wl.length;wq++)if(ps.indexOf(wl[wq])<0)return null;
     var d=(typeof m.date==="string"&&/^\d{4}-\d{2}-\d{2}$/.test(m.date))?m.date:"";
-    matches.push({id:String(m.id||uid()),date:d,players:ps,winner:String(m.winner)});
+    matches.push({id:String(m.id||uid()),date:d,players:ps,winner:wl[0],winners:wl});
   }
   var ua="";
   if(typeof o.updatedAt==="string"&&!isNaN(Date.parse(o.updatedAt)))ua=new Date(o.updatedAt).toISOString();
@@ -615,12 +623,13 @@ function validate(o){
 }
 
 /* ---------- stats ---------- */
+function winnersOf(m){return m.winners&&m.winners.length?m.winners:(m.winner?[m.winner]:[])}
 function computeStats(){
   var map={},arr=[];
   state.players.forEach(function(p,i){var s={id:p.id,name:p.name,wins:0,games:0,order:i};map[p.id]=s;arr.push(s)});
   state.matches.forEach(function(m){
     m.players.forEach(function(id){if(map[id])map[id].games++});
-    if(map[m.winner])map[m.winner].wins++;
+    winnersOf(m).forEach(function(id){if(map[id])map[id].wins++});
   });
   arr.forEach(function(s){s.rate=s.games?s.wins/s.games:null});
   var ranked=arr.filter(function(s){return s.games>0}).sort(function(a,b){return (b.rate-a.rate)||(b.wins-a.wins)||(a.order-b.order)});
@@ -657,7 +666,10 @@ function renderBoard(){
     });
     wrap.innerHTML=h+'</tbody></table>';
   }
-  $("#unranked").textContent=st.unranked.length?("Not played yet: "+st.unranked.map(function(s){return s.name}).join(", ")):"";
+  var notes=[],ties=state.matches.filter(function(m){return winnersOf(m).length>1}).length;
+  if(st.unranked.length)notes.push("Not played yet: "+st.unranked.map(function(s){return s.name}).join(", ")+".");
+  if(ties)notes.push("A tied match counts as a win for both winners ("+ties+" tie"+(ties>1?"s":"")+" so far).");
+  $("#unranked").textContent=notes.join(" ");
   var top=r.slice(0,10);
   $("#chartRate").innerHTML=chartRate(top);
   $("#chartWG").innerHTML=chartWG(top);
@@ -723,12 +735,25 @@ function renderChips(selected){
   syncWinner();
 }
 function selectedIds(){return $$("#chips input:checked").map(function(i){return i.value})}
-function syncWinner(keep){
-  var sel=$("#mWinner"),ids=selectedIds(),cur=keep||sel.value;
-  sel.innerHTML='<option value="">Select winner…</option>'+ids.map(function(id){
+function opts(ids,cur,ph){
+  return '<option value="">'+ph+'</option>'+ids.map(function(id){
     return '<option value="'+esc(id)+'"'+(id===cur?" selected":"")+'>'+esc(pname(id))+'</option>';
   }).join("");
 }
+function syncWinner(k1,k2){
+  var ids=selectedIds(),s1=$("#mWinner"),s2=$("#mWinner2");
+  var c1=(k1===undefined||k1===null)?s1.value:k1,c2=(k2===undefined||k2===null)?s2.value:k2;
+  if(ids.indexOf(c1)<0)c1="";
+  if(ids.indexOf(c2)<0||c2===c1)c2="";
+  s1.innerHTML=opts(ids,c1,"Select winner…");
+  s2.innerHTML=opts(ids.filter(function(id){return id!==c1}),c2,"Select second winner…");
+}
+function toggleTie(){
+  var on=$("#mTie").checked;$("#mWinner2Box").hidden=!on;
+  if(!on)$("#mWinner2").value="";
+}
+$("#mTie").onchange=function(){toggleTie();$("#mErr").textContent=""};
+$("#mWinner").onchange=function(){syncWinner()};
 function resetForm(keepPlayers){
   editingId=null;
   $("#formTitle").textContent="Record a match";
@@ -736,8 +761,8 @@ function resetForm(keepPlayers){
   $("#mCancel").hidden=true;
   $("#mErr").textContent="";
   if(!keepPlayers){$$("#chips input").forEach(function(i){i.checked=false})}
-  syncWinner("");
-  $("#mWinner").value="";
+  $("#mTie").checked=false;toggleTie();
+  syncWinner("","");
 }
 function renderMatches(){
   var list=$("#matchList");
@@ -748,7 +773,8 @@ function renderMatches(){
   });
   list.innerHTML=items.map(function(x){
     var m=x.m;
-    var names=m.players.map(function(id){return id===m.winner?'<span class="w">🏆 '+esc(pname(id))+'</span>':esc(pname(id))}).join(" · ");
+    var ws=winnersOf(m);
+    var names=m.players.map(function(id){return ws.indexOf(id)>=0?'<span class="w">🏆 '+esc(pname(id))+'</span>':esc(pname(id))}).join(" · ")+(ws.length>1?' <span class="tiebadge">TIE</span>':'');
     return '<li><span class="mnum">#'+x.n+'</span><div class="grow"><div class="mdate">'+fmtDate(m.date)+'</div><div class="pl">'+names+'</div></div>'+
       (isAdmin?'<div class="list-tools"><button class="btn sm" data-edit="'+esc(m.id)+'">Edit</button><button class="btn sm danger" data-del="'+esc(m.id)+'">Delete</button></div>':'')+'</li>';
   }).join("");
@@ -769,22 +795,29 @@ function startEdit(id){
   $("#mSubmit").textContent="Save changes";
   $("#mCancel").hidden=false;
   $("#mDate").value=m.date||todayISO();
-  renderChips(m.players); syncWinner(m.winner);
-  $("#mWinner").value=m.winner;
+  renderChips(m.players);
+  var ws=winnersOf(m);
+  $("#mTie").checked=ws.length>1;toggleTie();
+  syncWinner(ws[0],ws[1]||"");
   $("#mErr").textContent="";
   window.scrollTo({top:0,behavior:"smooth"});
 }
 $("#matchForm").addEventListener("submit",function(e){
   e.preventDefault();
-  var ids=selectedIds(),w=$("#mWinner").value,err=$("#mErr");
+  var ids=selectedIds(),w=$("#mWinner").value,tie=$("#mTie").checked,w2=tie?$("#mWinner2").value:"",err=$("#mErr");
   if(ids.length<2){err.textContent="Pick at least 2 players.";return}
   if(!w||ids.indexOf(w)<0){err.textContent="Pick the winner.";return}
+  if(tie){
+    if(!w2||ids.indexOf(w2)<0){err.textContent="Pick the second winner, or untick the tie.";return}
+    if(w2===w){err.textContent="The two winners must be different players.";return}
+  }
+  var ws=tie?[w,w2]:[w];
   var date=$("#mDate").value||todayISO();
   if(editingId){
-    state.matches.forEach(function(m){if(m.id===editingId){m.date=date;m.players=ids;m.winner=w}});
+    state.matches.forEach(function(m){if(m.id===editingId){m.date=date;m.players=ids;m.winner=ws[0];m.winners=ws}});
     toast("Match updated"); resetForm(false);
   }else{
-    state.matches.push({id:uid(),date:date,players:ids,winner:w});
+    state.matches.push({id:uid(),date:date,players:ids,winner:ws[0],winners:ws});
     toast("Match added"); resetForm(true);
   }
   commit();
@@ -844,8 +877,8 @@ $("#expBoard").onclick=function(){
   download("mahjong-leaderboard-"+todayISO()+".csv","﻿"+rows.map(function(r){return r.map(csvCell).join(",")}).join("\r\n"),"text/csv");
 };
 $("#expMatches").onclick=function(){
-  var rows=[["Match #","Date","Player 1","Player 2","Player 3","Player 4","Winner"]];
-  state.matches.forEach(function(m,i){var n=m.players.map(pname);while(n.length<4)n.push("");rows.push([i+1,m.date].concat(n,[pname(m.winner)]))});
+  var rows=[["Match #","Date","Player 1","Player 2","Player 3","Player 4","Winner 1","Winner 2"]];
+  state.matches.forEach(function(m,i){var n=m.players.map(pname);while(n.length<4)n.push("");var wn=winnersOf(m).map(pname);while(wn.length<2)wn.push("");rows.push([i+1,m.date].concat(n,wn))});
   download("mahjong-matches-"+todayISO()+".csv","﻿"+rows.map(function(r){return r.map(csvCell).join(",")}).join("\r\n"),"text/csv");
 };
 $("#impJson").onclick=function(){$("#file").click()};
@@ -877,10 +910,10 @@ function switchTab(name){
 $$(".tab").forEach(function(t){t.onclick=function(){switchTab(t.getAttribute("data-tab"))}});
 function stamp(){state.updatedAt=new Date().toISOString()}
 function renderAll(){
-  var keep=selectedIds(),w=$("#mWinner").value;
+  var keep=selectedIds(),w=$("#mWinner").value,w2=$("#mWinner2").value;
   renderBoard();renderMatches();renderPlayers();
   renderChips(editingId||keep.length?keep:[]);
-  if(w)syncWinner(w);
+  if(w)syncWinner(w,w2);
   updateSync();
 }
 function commit(){if(!isAdmin)return;stamp();save();renderAll()}
